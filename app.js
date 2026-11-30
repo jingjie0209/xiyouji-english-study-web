@@ -55,6 +55,15 @@
   const episode = () => episodes().find(e => e.episode === state.episode) || episodes()[0];
   const planData = { get grammar() { return window.PEPPA_PLAN_DATA?.grammar || []; }, get collocations() { return window.PEPPA_PLAN_DATA?.collocations || []; } };
 
+  function syncStickyMetrics(root=document) {
+    const siteHeader = document.querySelector('.site-header');
+    if (siteHeader) document.documentElement.style.setProperty('--site-header-height', `${siteHeader.getBoundingClientRect().height}px`);
+    root.querySelectorAll('.plan-week').forEach(week => {
+      const header = week.querySelector('.plan-header');
+      if (header) week.style.setProperty('--plan-header-height', `${header.getBoundingClientRect().height}px`);
+    });
+  }
+
   function newMorningGroups(items) {
     // Split full dialogue sequentially into 3 contiguous chunks (Mon/Wed/Fri).
     const groups = Array.from({ length: 7 }, () => []);
@@ -463,6 +472,7 @@
       if (loading) loading.hidden = true;
       $('#content').innerHTML = '<div class="plan-content-wrap">' + renderPlan() + '</div>';
       bindPlanEvents($('#content'));
+      syncStickyMetrics($('#content'));
       return;
     }
     if (s.plan && state.view === 'summary') {
@@ -470,6 +480,7 @@
       if (loading) loading.hidden = true;
       $('#content').innerHTML = renderStudySummary();
       bindSummaryEvents($('#content'));
+      syncStickyMetrics($('#content'));
       return;
     }
     if (!document.querySelector('#content #episodeView')) {
@@ -517,12 +528,18 @@
     document.querySelectorAll('.tab').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === state.tab));
     document.querySelectorAll('.tab-panel').forEach(panel => panel.hidden = panel.id !== `${state.tab}Panel`);
     renderList();
+    syncStickyMetrics(document);
   }
 
   search.addEventListener('input', e => { state.query = e.target.value; renderList(); });
   document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => { state.tab = btn.dataset.tab; render(); }));
   $('#prevBtn').addEventListener('click', () => { if (state.episode > 1) { state.episode--; render(); } });
   $('#nextBtn').addEventListener('click', () => { if (state.episode < episodes().length) { state.episode++; render(); } });
+  window.addEventListener('resize', () => syncStickyMetrics(document));
+  if (window.ResizeObserver) {
+    const siteHeader = document.querySelector('.site-header');
+    if (siteHeader) new ResizeObserver(() => syncStickyMetrics(document)).observe(siteHeader);
+  }
   window.addEventListener('hashchange', () => {
     const hash = location.hash.replace('#', '').split('?')[0];
     const targetView = hash === 'peppa-plan' ? 'plan' : (hash === 'peppa-summary' ? 'summary' : 'episode');
