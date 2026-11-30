@@ -375,9 +375,8 @@
     renderSeriesShell();
     document.body.classList.toggle('plan-view', !!(s.plan && state.view === 'plan'));
         if (s.plan && state.view === 'plan') {
-      document.querySelector('#loading').hidden = true;
-      const planEpisodeView = document.querySelector('#content #episodeView');
-      if (planEpisodeView) planEpisodeView.hidden = true;
+      const loading = document.querySelector('#loading');
+      if (loading) loading.hidden = true;
       $('#content').innerHTML = '<div class="plan-content-wrap">' + renderPlan() + '</div>';
       bindPlanEvents($('#content'));
       return;
@@ -409,7 +408,8 @@
       `;
     }
     const e = episode(); if (!e) return;
-    document.querySelector('#loading').hidden = true;
+    const loading = document.querySelector('#loading');
+    if (loading) loading.hidden = true;
     const episodeView = document.querySelector('#content #episodeView');
     if (episodeView) episodeView.hidden = false;
     $('#prevBtn').addEventListener('click', () => { if (state.episode > 1) { state.episode--; render(); } });
