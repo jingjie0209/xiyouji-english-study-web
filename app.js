@@ -81,11 +81,17 @@
   }
 
   function buildSentencePractice(grammar) {
-    const monday = [grammar[0]].filter(Boolean);
-    const tuesday = [...monday, grammar[1]].filter(Boolean);
-    const wednesday = [...tuesday, grammar[2]].filter(Boolean);
-    const thursdayToSunday = [...wednesday];
-    return { monday, tuesday, wednesday, thursdayToSunday };
+    // Keep the original progressive rule, but cover the episode's complete grammar set.
+    const firstCut = Math.ceil(grammar.length / 3);
+    const secondCut = Math.ceil(grammar.length * 2 / 3);
+    return {
+      monday: grammar.slice(0, firstCut),
+      tuesday: grammar.slice(0, secondCut),
+      wednesday: grammar,
+      thursdayToSunday: grammar,
+      firstCut,
+      secondCut
+    };
   }
 
   function pairCollocations(items) {
@@ -277,7 +283,7 @@
     const planEpisodes = state.planEpisode ? episodes().filter(e => e.episode === state.planEpisode) : episodes();
     const listHtml = planEpisodes.map((e, episodeIndex) => {
       const lines = e.dialogue;
-      const grammar = e.grammar.slice(0, 3);
+      const grammar = e.grammar;
       const collocations = e.collocations.slice(0, 10);
       const { groups, reviewDays } = newMorningGroups(lines);
       const sentencePractice = buildSentencePractice(grammar);
@@ -285,13 +291,13 @@
       const sentenceKeys = ['monday', 'tuesday', 'wednesday', 'thursdayToSunday', 'thursdayToSunday', 'thursdayToSunday', 'thursdayToSunday'];
       const dayNames = ['一', '二', '三', '四', '五', '六', '日'];
       const sentenceTasks = [
-        '学习句型 1',
-        '复习句型 1 + 学习句型 2',
-        '复习周一二句型 + 学习句型 3',
-        '根据 3 个句型举一反三',
-        '根据 3 个句型举一反三',
-        '根据 3 个句型举一反三',
-        '根据 3 个句型举一反三'
+        `学习新句型 1–${sentencePractice.firstCut}`,
+        `复习句型 1–${sentencePractice.firstCut} + 学习句型 ${sentencePractice.firstCut + 1}–${sentencePractice.secondCut}`,
+        `复习句型 1–${sentencePractice.secondCut} + 学习句型 ${sentencePractice.secondCut + 1}–${grammar.length}`,
+        `完整复习本周 ${grammar.length} 个句型并做扩展`,
+        `完整复习本周 ${grammar.length} 个句型并做扩展`,
+        `完整复习本周 ${grammar.length} 个句型并做扩展`,
+        `完整复习本周 ${grammar.length} 个句型并做扩展`
       ];
       const dayCards = dayNames.map((name, dayIndex) => {
         let morningItems;
@@ -319,7 +325,7 @@
               <div class="plan-grid">${sentenceItems.map((item, itemIndex) => sentenceHtml(item, itemIndex)).join('') || '<div class="plan-day-meta">本周期暂无句型安排。</div>'}</div>
             </div>
             <div class="day-block">
-              <div class="day-block-heading"><div class="day-block-title">固定搭配</div><div class="plan-day-meta">${dayIndex <= 4 ? (collocItems.length ? `学习 ${collocItems.length} 个搭配` : '本集搭配已安排完') : `复习本集 ${collocations.length} 个搭配`}</div></div>
+              <div class="day-block-heading"><div class="day-block-title">固定搭配</div><div class="plan-day-meta">${dayIndex <= 4 ? (collocItems.length ? `学习 ${collocItems.length} 个搭配` : '本集搭配已安排完') : `复习本周 ${collocations.length} 个搭配`}</div></div>
               <div class="plan-grid">${collocItems.map((item, itemIndex) => collocationHtml(item, itemIndex)).join('') || '<div class="plan-day-meta">本集暂无更多固定搭配。</div>'}</div>
             </div>
           </article>
