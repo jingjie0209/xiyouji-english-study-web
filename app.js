@@ -81,16 +81,27 @@
   }
 
   function buildSentencePractice(grammar) {
-    // Keep the original progressive rule, but cover the episode's complete grammar set.
-    const firstCut = Math.ceil(grammar.length / 3);
-    const secondCut = Math.ceil(grammar.length * 2 / 3);
+    // Distribute every pattern sequentially and evenly across Monday–Friday.
+    const weekdayGroups = [];
+    const ranges = [];
+    let cursor = 0;
+    for (let day = 0; day < 5; day++) {
+      const daysLeft = 5 - day;
+      const itemsLeft = grammar.length - cursor;
+      const size = itemsLeft ? Math.ceil(itemsLeft / daysLeft) : 0;
+      weekdayGroups.push(grammar.slice(cursor, cursor + size));
+      ranges.push({ start: size ? cursor + 1 : 0, end: cursor + size });
+      cursor += size;
+    }
     return {
-      monday: grammar.slice(0, firstCut),
-      tuesday: grammar.slice(0, secondCut),
-      wednesday: grammar,
-      thursdayToSunday: grammar,
-      firstCut,
-      secondCut
+      monday: weekdayGroups[0],
+      tuesday: weekdayGroups[1],
+      wednesday: weekdayGroups[2],
+      thursday: weekdayGroups[3],
+      friday: weekdayGroups[4],
+      saturday: grammar,
+      sunday: grammar,
+      ranges
     };
   }
 
@@ -288,16 +299,12 @@
       const { groups, reviewDays } = newMorningGroups(lines);
       const sentencePractice = buildSentencePractice(grammar);
       const dailyCollocations = pairCollocations(collocations);
-      const sentenceKeys = ['monday', 'tuesday', 'wednesday', 'thursdayToSunday', 'thursdayToSunday', 'thursdayToSunday', 'thursdayToSunday'];
+      const sentenceKeys = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
       const dayNames = ['一', '二', '三', '四', '五', '六', '日'];
       const sentenceTasks = [
-        `学习新句型 1–${sentencePractice.firstCut}`,
-        `复习句型 1–${sentencePractice.firstCut} + 学习句型 ${sentencePractice.firstCut + 1}–${sentencePractice.secondCut}`,
-        `复习句型 1–${sentencePractice.secondCut} + 学习句型 ${sentencePractice.secondCut + 1}–${grammar.length}`,
-        `完整复习本周 ${grammar.length} 个句型并做扩展`,
-        `完整复习本周 ${grammar.length} 个句型并做扩展`,
-        `完整复习本周 ${grammar.length} 个句型并做扩展`,
-        `完整复习本周 ${grammar.length} 个句型并做扩展`
+        ...sentencePractice.ranges.map(range => range.start ? `学习新句型 ${range.start}–${range.end}` : '本周暂无句型'),
+        `完整复习本周 ${grammar.length} 个句型`,
+        `完整复习本周 ${grammar.length} 个句型`
       ];
       const dayCards = dayNames.map((name, dayIndex) => {
         let morningItems;
@@ -322,7 +329,7 @@
             </div>
             <div class="day-block">
               <div class="day-block-heading"><div class="day-block-title">句型</div><div class="plan-day-meta">${esc(sentenceTasks[dayIndex])}</div></div>
-              <div class="plan-grid">${sentenceItems.map((item, itemIndex) => sentenceHtml(item, itemIndex)).join('') || '<div class="plan-day-meta">本周期暂无句型安排。</div>'}</div>
+              <div class="plan-grid">${sentenceItems.map((item, itemIndex) => sentenceHtml(item, itemIndex)).join('') || '<div class="plan-day-meta">本周暂无句型安排。</div>'}</div>
             </div>
             <div class="day-block">
               <div class="day-block-heading"><div class="day-block-title">固定搭配</div><div class="plan-day-meta">${dayIndex <= 4 ? (collocItems.length ? `学习 ${collocItems.length} 个搭配` : '本集搭配已安排完') : `复习本周 ${collocations.length} 个搭配`}</div></div>
@@ -350,7 +357,7 @@
     return `
       <div id="weeklyPlanList">${listHtml}</div>
       <div class="overview-footer">
-        <p class="overview-desc">每周学习一集。台词按周一、三、五均分推进；周二、四复习前面内容；周六、日完整复习且只看英文。句型和固定搭配均取自本周对应剧集，句型在周一至周三递进学习，固定搭配按本集词条依次安排。<button class="stats-help" data-stats-help aria-expanded="false" aria-label="查看统计">?</button></p>
+        <p class="overview-desc">每周学习一集。台词按周一、三、五均分推进；周二、四复习前面内容；周六、日完整复习且只看英文。句型和固定搭配均取自本周对应剧集，句型按顺序均分到周一至周五，周六、日完整复习；固定搭配按本集词条依次安排。<button class="stats-help" data-stats-help aria-expanded="false" aria-label="查看统计">?</button></p>
       </div>
       <div class="overview-footer-gap"></div>
       <div class="stats-modal" data-stats-modal hidden>
