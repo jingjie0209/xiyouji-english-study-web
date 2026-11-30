@@ -43,7 +43,8 @@
   };
 
   const hashRoute = location.hash.replace('#', '').split('?')[0];
-  const state = { seriesId: ['peppa', 'forest', 'journey'].includes(hashRoute) ? hashRoute : (hashRoute === 'peppa-plan' || !hashRoute ? 'peppa' : hashRoute), view: hashRoute === 'peppa-plan' ? 'plan' : 'episode', episode: 1, planEpisode: null, range: 'all', query: '', tab: 'dialogue' };
+  const routeView = hashRoute === 'peppa-plan' ? 'plan' : (hashRoute === 'peppa-summary' ? 'summary' : 'episode');
+  const state = { seriesId: ['peppa', 'forest', 'journey'].includes(hashRoute) ? hashRoute : (['peppa-plan', 'peppa-summary', ''].includes(hashRoute) ? 'peppa' : hashRoute), view: routeView, episode: 1, planEpisode: null, range: 'all', query: '', tab: 'dialogue', summaryTab: 'grammar' };
   const $ = (s) => document.querySelector(s);
   const list = $('#episodeList');
   const search = $('#searchInput');
@@ -82,17 +83,6 @@
     return Array.from({ length: 7 }, (_, day) => items.slice(day * 2, day * 2 + 2));
   }
 
-  const pepaPlan = (() => {
-    if (!window.PEPPA_PLAN_DATA || !window.PEPPA_PLAN_DATA.grammar.length || !window.PEPPA_PLAN_DATA.collocations.length) return null;
-    const weeklyGrammar = [];
-    const weeklyCollocations = [];
-    for (let week = 0; week < 52; week++) {
-      weeklyGrammar.push(Array.from({ length: 3 }, (_, i) => planData.grammar[(week * 3 + i) % planData.grammar.length]));
-      weeklyCollocations.push(Array.from({ length: 10 }, (_, i) => planData.collocations[(week * 10 + i) % planData.collocations.length]));
-    }
-    return { weeklyGrammar, weeklyCollocations };
-  })();
-
   function setSeries(id) {
     if (!seriesMap[id] || id === state.seriesId) return;
     state.seriesId = id; state.episode = 1; state.range = 'all'; state.query = ''; state.tab = 'dialogue'; state.planEpisode = null;
@@ -103,12 +93,27 @@
     window.scrollTo({top: 0, behavior: 'smooth'});
   }
 
-  function showOverview() {
-    if (state.seriesId !== 'peppa') { setSeries('peppa'); }
-    state.view = state.view === 'plan' ? 'episode' : 'plan';
-    location.hash = state.view === 'plan' ? 'peppa-plan' : 'peppa';
+  function openPeppaView(view) {
+    if (state.seriesId !== 'peppa') {
+      state.seriesId = 'peppa';
+      state.episode = 1;
+      state.range = 'all';
+      state.query = '';
+      state.planEpisode = null;
+      search.value = '';
+    }
+    state.view = view;
+    location.hash = view === 'plan' ? 'peppa-plan' : (view === 'summary' ? 'peppa-summary' : 'peppa');
     render();
     window.scrollTo({top: 0, behavior: 'smooth'});
+  }
+
+  function showOverview() {
+    openPeppaView(state.view === 'plan' ? 'episode' : 'plan');
+  }
+
+  function showSummary() {
+    openPeppaView(state.view === 'summary' ? 'episode' : 'summary');
   }
 
   function renderSeriesShell() {
@@ -131,12 +136,14 @@
       const options = episodes().map(e => `<option value="${e.episode}" ${(state.view === 'plan' && state.planEpisode === e.episode) ? 'selected' : ''}>学习计划 - 第 ${e.episode} 周</option>`).join('');
       planEntry.innerHTML = `
         <button class="plan-entry-button ${state.view === 'plan' ? 'active' : ''}" data-plan-entry="true"><span>学习总览与计划</span></button>
+        <button class="plan-entry-button ${state.view === 'summary' ? 'active' : ''}" data-summary-entry="true"><span>去重句型与搭配</span></button>
         <select class="plan-episode-select" id="planEpisodeSelect" aria-label="选择集数查看详细内容">
           <option value="">选择集数查看详细内容</option>
           ${options}
         </select>
       `;
       planEntry.querySelector('[data-plan-entry]').addEventListener('click', () => showOverview());
+      planEntry.querySelector('[data-summary-entry]').addEventListener('click', () => showSummary());
       planEntry.querySelector('#planEpisodeSelect').addEventListener('change', event => {
         const value = event.target.value;
         if (!value) return;
@@ -220,16 +227,22 @@
     return `<table class="line-table"><thead>${header}</thead><tbody>${rows.map((row, index) => lineTableRow(row,index+1,includeZh)).join('')}</tbody></table>`;
   }
 
+  function grammarSources(item) {
+    return Array.isArray(item.source) ? item.source.filter(Boolean) : [item.source].filter(Boolean);
+  }
+
   function sentenceHtml(item, index) {
+    const source = grammarSources(item)[0] || '';
+    const count = item.sourceCount ?? item.count;
     return `
       <div class="plan-item">
         <div class="plan-item-no">${esc(String(index + 1))}</div>
         <div>
           <div class="plan-item-title">${esc(item.type)} · ${esc(item.pattern)}</div>
           <div class="plan-item-detail">${esc(item.description)}</div>
-          <div class="plan-item-detail">原文：${esc(item.source[0] || '')}</div>
+          <div class="plan-item-detail">原文：${esc(source)}</div>
         </div>
-        <div class="plan-item-right">全季次数 ${esc(String(item.count))}</div>
+        <div class="plan-item-right">${count != null ? `本集出现 ${esc(String(count))} 次` : '本集句型'}</div>
       </div>
     `;
   }
@@ -242,18 +255,21 @@
           <div class="plan-item-title">${esc(item.phrase)}${item.ipa ? ` <span class="ipa">/${esc(item.ipa)}/</span>` : ''} <span class="plan-inline-zh">${esc(item.zh)}</span></div>
           <div class="plan-item-detail">语境：${esc(item.context)}</div>
         </div>
-        <div class="plan-item-right">全季次数 ${esc(String(item.count))}</div>
+        <div class="plan-item-right">${item.count != null ? `全季次数 ${esc(String(item.count))}` : '本集搭配'}</div>
       </div>
     `;
+  }
+
+  function weekendLineList(rows) {
+    return `<div class="weekend-lines" aria-label="完整英文台词">${rows.map(row => `<div class="weekend-line">${esc(row.en)}</div>`).join('')}</div>`;
   }
 
   function renderPlan() {
     const planEpisodes = state.planEpisode ? episodes().filter(e => e.episode === state.planEpisode) : episodes();
     const listHtml = planEpisodes.map((e, episodeIndex) => {
-      const index = episodes().indexOf(e);
       const lines = e.dialogue;
-      const grammar = pepaPlan?.weeklyGrammar?.[index] || [];
-      const collocations = pepaPlan?.weeklyCollocations?.[index] || [];
+      const grammar = e.grammar.slice(0, 3);
+      const collocations = e.collocations.slice(0, 10);
       const { groups, reviewDays } = newMorningGroups(lines);
       const sentencePractice = buildSentencePractice(grammar);
       const dailyCollocations = pairCollocations(collocations);
@@ -287,15 +303,15 @@
           <article class="plan-day ${dayIndex === 0 ? 'active' : ''}">
             <div class="day-block">
               <div class="day-block-heading"><div class="day-block-title">晨读</div><div class="plan-day-meta">${esc(morningTask)}</div></div>
-              ${isPureReview ? '<div class="plan-day-meta review-note">同上，不重复罗列台词</div>' : (dayIndex === 5 || dayIndex === 6 ? lineTable(morningItems, false) : lineTable(morningItems, true))}
+              ${isPureReview ? '<div class="plan-day-meta review-note">同上，不重复罗列台词</div>' : (dayIndex === 5 || dayIndex === 6 ? weekendLineList(morningItems) : lineTable(morningItems, true))}
             </div>
             <div class="day-block">
               <div class="day-block-heading"><div class="day-block-title">句型</div><div class="plan-day-meta">${esc(sentenceTasks[dayIndex])}</div></div>
               <div class="plan-grid">${sentenceItems.map((item, itemIndex) => sentenceHtml(item, itemIndex)).join('') || '<div class="plan-day-meta">本周期暂无句型安排。</div>'}</div>
             </div>
             <div class="day-block">
-              <div class="day-block-heading"><div class="day-block-title">固定搭配</div><div class="plan-day-meta">${dayIndex <= 4 ? '学习 2 个搭配' : '复习本周 10 个搭配'}</div></div>
-              <div class="plan-grid">${collocItems.map((item, itemIndex) => collocationHtml(item, index * 10 + dayIndex * 2 + itemIndex)).join('') || '<div class="plan-day-meta">复习前面固定搭配。</div>'}</div>
+              <div class="day-block-heading"><div class="day-block-title">固定搭配</div><div class="plan-day-meta">${dayIndex <= 4 ? (collocItems.length ? `学习 ${collocItems.length} 个搭配` : '本集搭配已安排完') : `复习本集 ${collocations.length} 个搭配`}</div></div>
+              <div class="plan-grid">${collocItems.map((item, itemIndex) => collocationHtml(item, itemIndex)).join('') || '<div class="plan-day-meta">本集暂无更多固定搭配。</div>'}</div>
             </div>
           </article>
         `;
@@ -305,7 +321,7 @@
         <section class="plan-week open" data-week="${e.episode}">
           <button class="plan-header" data-week-toggle="${e.episode}" aria-expanded="true">
             <span class="plan-week-no">W${String(e.episode).padStart(2, '0')}</span>
-            <span class="plan-title"><strong>第 ${e.episode} 周 · ${esc(e.titleZh)}</strong><span>${esc(e.titleEn || '')} · ${lines.length} 句 · 3 个句型 · 10 个搭配</span></span>
+            <span class="plan-title"><strong>第 ${e.episode} 周 · ${esc(e.titleZh)}</strong><span>${esc(e.titleEn || '')} · ${lines.length} 句 · ${grammar.length} 个句型 · ${collocations.length} 个搭配</span></span>
             <a class="week-download" href="assets/weekly/第${String(e.episode).padStart(2,'0')}周_${esc(e.titleZh)}.docx" download="小猪佩奇第一季_第${String(e.episode).padStart(2,'0')}周_${esc(e.titleZh)}.docx" aria-label="下载第${e.episode}周 Word">Word</a>
             <span class="plan-arrow">›</span>
           </button>
@@ -319,7 +335,7 @@
     return `
       <div id="weeklyPlanList">${listHtml}</div>
       <div class="overview-footer">
-        <p class="overview-desc">每周学习一集。台词按周一、三、五均分推进；周二、四复习前面内容；周六、日完整复习且只看英文。3 个句型在周一至周三递进学习，周四至周日举一反三；固定搭配周一至周五每天 2 个，周末复习。<button class="stats-help" data-stats-help aria-expanded="false" aria-label="查看统计">?</button></p>
+        <p class="overview-desc">每周学习一集。台词按周一、三、五均分推进；周二、四复习前面内容；周六、日完整复习且只看英文。句型和固定搭配均取自本周对应剧集，句型在周一至周三递进学习，固定搭配按本集词条依次安排。<button class="stats-help" data-stats-help aria-expanded="false" aria-label="查看统计">?</button></p>
       </div>
       <div class="overview-footer-gap"></div>
       <div class="stats-modal" data-stats-modal hidden>
@@ -365,6 +381,73 @@
     });
   }
 
+  function renderSummaryGrammar(rows) {
+    if (!rows.length) return '<div class="empty">暂无去重后的语法句型。</div>';
+    return `<p class="panel-intro">按全季台词统一去重、归并后整理；出现次数为同一语法句型在全季 52 集中的累计次数，扩展例句为学习练习。</p>
+      <table class="grammar-table summary-table">
+        <thead><tr><th>序号</th><th>语法分类</th><th>语法句型</th><th>说明</th><th>出现次数</th><th>原句示例</th><th>扩展例句 10 句</th></tr></thead>
+        <tbody>${rows.map((row, index) => `<tr>
+          <td class="summary-number">${index + 1}</td>
+          <td><strong>${esc(row.type)}</strong></td>
+          <td class="pattern">${esc(row.pattern)}</td>
+          <td>${esc(row.description)}</td>
+          <td class="summary-count">${esc(String(row.count || 0))}</td>
+          <td class="source">${(row.source || []).map(x => `<div>${esc(x)}</div>`).join('')}</td>
+          <td><ol class="examples">${(row.extensions || []).map(x => `<li>${esc(x.replace(/^\d+\.\s*/, ''))}</li>`).join('')}</ol></td>
+        </tr>`).join('')}</tbody>
+      </table>`;
+  }
+
+  function renderSummaryCollocations(rows) {
+    if (!rows.length) return '<div class="empty">暂无去重后的固定搭配。</div>';
+    return `<p class="panel-intro">固定搭配已按名称归一、合并同义形式并去重；出现次数为全季累计次数，语境保留原台词。</p>
+      <table class="colloc-table summary-table">
+        <thead><tr><th>序号</th><th>固定搭配</th><th>音标</th><th>中文</th><th>出现次数</th><th>典型语境</th></tr></thead>
+        <tbody>${rows.map((row, index) => `<tr>
+          <td class="summary-number">${index + 1}</td>
+          <td class="phrase">${esc(row.phrase)}</td>
+          <td class="ipa">${row.ipa ? `/${esc(row.ipa)}/` : '—'}</td>
+          <td>${esc(row.zh)}</td>
+          <td class="summary-count">${esc(String(row.count || 0))}</td>
+          <td class="context">${esc(row.context)}</td>
+        </tr>`).join('')}</tbody>
+      </table>`;
+  }
+
+  function renderStudySummary() {
+    const grammarRows = planData.grammar;
+    const collocationRows = planData.collocations;
+    return `
+      <div class="summary-content">
+        <header class="summary-hero">
+          <div class="overview-kicker">PEPPA PIG · SEASON 1 STUDY REFERENCE</div>
+          <h2 class="overview-title">全季去重句型与固定搭配</h2>
+          <p class="overview-desc">将第一季 52 集台词中的语法句型和固定搭配统一归并、去重，作为逐集学习的补充索引。</p>
+          <div class="summary-stats">
+            <div><strong>${grammarRows.length}</strong><span>去重句型</span></div>
+            <div><strong>${collocationRows.length}</strong><span>去重固定搭配</span></div>
+          </div>
+        </header>
+        <div class="summary-tabs" role="tablist">
+          <button class="summary-tab ${state.summaryTab === 'grammar' ? 'active' : ''}" data-summary-tab="grammar" role="tab">去重句型 ${grammarRows.length}</button>
+          <button class="summary-tab ${state.summaryTab === 'collocations' ? 'active' : ''}" data-summary-tab="collocations" role="tab">固定搭配 ${collocationRows.length}</button>
+        </div>
+        <section class="summary-panel" data-summary-panel="grammar" ${state.summaryTab === 'grammar' ? '' : 'hidden'}>${renderSummaryGrammar(grammarRows)}</section>
+        <section class="summary-panel" data-summary-panel="collocations" ${state.summaryTab === 'collocations' ? '' : 'hidden'}>${renderSummaryCollocations(collocationRows)}</section>
+      </div>
+    `;
+  }
+
+  function bindSummaryEvents(root=document) {
+    root.querySelectorAll('[data-summary-tab]').forEach(button => {
+      button.addEventListener('click', () => {
+        state.summaryTab = button.dataset.summaryTab;
+        root.querySelectorAll('[data-summary-tab]').forEach(item => item.classList.toggle('active', item === button));
+        root.querySelectorAll('[data-summary-panel]').forEach(panel => { panel.hidden = panel.dataset.summaryPanel !== state.summaryTab; });
+      });
+    });
+  }
+
   function renderPlanOnly() {
     document.querySelector('#content .plan-content-wrap').innerHTML = renderPlan();
     bindPlanEvents(document.querySelector('#content .plan-content-wrap'));
@@ -373,12 +456,20 @@
   function render() {
     const s = currentSeries();
     renderSeriesShell();
-    document.body.classList.toggle('plan-view', !!(s.plan && state.view === 'plan'));
-        if (s.plan && state.view === 'plan') {
+    const isPeppaReferenceView = !!(s.plan && ['plan', 'summary'].includes(state.view));
+    document.body.classList.toggle('plan-view', isPeppaReferenceView);
+    if (s.plan && state.view === 'plan') {
       const loading = document.querySelector('#loading');
       if (loading) loading.hidden = true;
       $('#content').innerHTML = '<div class="plan-content-wrap">' + renderPlan() + '</div>';
       bindPlanEvents($('#content'));
+      return;
+    }
+    if (s.plan && state.view === 'summary') {
+      const loading = document.querySelector('#loading');
+      if (loading) loading.hidden = true;
+      $('#content').innerHTML = renderStudySummary();
+      bindSummaryEvents($('#content'));
       return;
     }
     if (!document.querySelector('#content #episodeView')) {
@@ -434,8 +525,8 @@
   $('#nextBtn').addEventListener('click', () => { if (state.episode < episodes().length) { state.episode++; render(); } });
   window.addEventListener('hashchange', () => {
     const hash = location.hash.replace('#', '').split('?')[0];
-    const targetView = hash === 'peppa-plan' ? 'plan' : 'episode';
-    const next = ['peppa', 'forest', 'journey'].includes(hash) ? hash : (targetView === 'plan' ? 'peppa' : 'peppa');
+    const targetView = hash === 'peppa-plan' ? 'plan' : (hash === 'peppa-summary' ? 'summary' : 'episode');
+    const next = ['peppa', 'forest', 'journey'].includes(hash) ? hash : (['peppa-plan', 'peppa-summary'].includes(hash) ? 'peppa' : 'peppa');
     const shouldRender = next !== state.seriesId || (next === 'peppa' && targetView !== state.view);
     if (shouldRender) {
       if (next !== state.seriesId) { state.episode = 1; state.range = 'all'; state.query = ''; search.value = ''; }
