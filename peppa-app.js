@@ -29,8 +29,7 @@
 
   function syncStickyMetrics(root=document) {
     const siteHeader = document.querySelector('.site-header');
-    const useCompactMobilePlan = state.view === 'plan' && window.matchMedia('(max-width: 700px)').matches;
-    if (siteHeader) document.documentElement.style.setProperty('--site-header-height', useCompactMobilePlan ? '0px' : `${siteHeader.getBoundingClientRect().height}px`);
+    if (siteHeader) document.documentElement.style.setProperty('--site-header-height', `${siteHeader.getBoundingClientRect().height}px`);
     const planWeeks = root.matches?.('.plan-week') ? [root] : root.querySelectorAll('.plan-week');
     planWeeks.forEach(week => {
       const header = week.querySelector('.plan-header');
