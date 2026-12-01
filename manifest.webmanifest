@@ -4,7 +4,7 @@
   "description": "小猪佩奇第一季 52 周英文学习计划，包含台词、语法句型、固定搭配和 Word 下载。",
   "lang": "zh-CN",
   "dir": "ltr",
-  "start_url": "/xiyouji-english-study-web/peppa.html?source=pwa&utm_source=pwa#peppa-plan",
+  "start_url": "/xiyouji-english-study-web/peppa-standalone.html?source=pwa&utm_source=pwa#peppa-plan",
   "scope": "/xiyouji-english-study-web/",
   "display": "standalone",
   "orientation": "portrait",
