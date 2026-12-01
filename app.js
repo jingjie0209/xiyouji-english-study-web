@@ -369,6 +369,13 @@
           </div>
           <div class="plan-body">
             <div class="plan-day-tabs" role="tablist">${dayTabs}</div>
+            <div class="week-audio">
+              <div class="week-audio-head">
+                <span>本集动画音频</span>
+                <span class="week-audio-note">约 5 分钟 · 英文原声</span>
+              </div>
+              <audio controls preload="none" data-week-audio src="assets/audio/peppa-s1/peppa-1-${String(e.episode).padStart(3, '0')}.m4a" aria-label="播放第 ${e.episode} 周 ${esc(e.titleZh)} 音频"></audio>
+            </div>
             <div class="plan-days">${dayCards}</div>
           </div>
         </section>
@@ -415,6 +422,13 @@
           item.setAttribute('aria-selected', isActive ? 'true' : 'false');
         });
         week.querySelectorAll('.plan-day').forEach((day, index) => day.classList.toggle('active', String(index) === dayIndex));
+      });
+    });
+    root.querySelectorAll('[data-week-audio]').forEach(audio => {
+      audio.addEventListener('play', () => {
+        root.querySelectorAll('[data-week-audio]').forEach(item => {
+          if (item !== audio) item.pause();
+        });
       });
     });
     root.querySelectorAll('[data-week-toggle]').forEach(button => {
