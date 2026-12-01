@@ -48,6 +48,7 @@
   const $ = (s) => document.querySelector(s);
   const list = $('#episodeList');
   const search = $('#searchInput');
+  let installPromptEvent = null;
   const esc = (value = '') => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const seriesOrder = ['peppa', 'forest', 'journey'];
   const currentSeries = () => seriesMap[state.seriesId];
@@ -169,9 +170,26 @@
           <option value="">选择集数查看详细内容</option>
           ${options}
         </select>
+        <button class="plan-entry-button install-app-button" type="button" data-install-app hidden>
+          <span>添加到手机桌面</span>
+        </button>
       `;
       planEntry.querySelector('[data-plan-entry]').addEventListener('click', () => showOverview());
       planEntry.querySelector('[data-summary-entry]').addEventListener('click', () => showSummary());
+      const installButton = planEntry.querySelector('[data-install-app]');
+      installButton.addEventListener('click', () => {
+        if (!installPromptEvent) return;
+        installPromptEvent.prompt();
+      });
+      window.addEventListener('beforeinstallprompt', event => {
+        event.preventDefault();
+        installPromptEvent = event;
+        installButton.hidden = false;
+      });
+      window.addEventListener('appinstalled', () => {
+        installButton.hidden = true;
+        installPromptEvent = null;
+      });
       planEntry.querySelector('#planEpisodeSelect').addEventListener('change', event => {
         const value = event.target.value;
         if (!value) return;

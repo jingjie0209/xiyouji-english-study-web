@@ -481,3 +481,9 @@ body[data-series="peppa"] .colloc-table th { background: #d47745; }
   body.plan-view .plan-header { grid-template-columns: 40px minmax(0, 1fr) 50px 12px; gap: 6px; padding-inline: 9px; }
   body.plan-view .week-download { min-width: 50px; }
 }
+
+/* Install-to-home-screen support */
+.plan-entry-button.install-app-button { flex: 0 0 auto; }
+@media (max-width: 700px) {
+  body.plan-view .plan-entry-button.install-app-button { grid-column: 1 / -1; }
+}
