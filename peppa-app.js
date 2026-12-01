@@ -5,7 +5,6 @@
       episodes: window.PEPPA_EPISODES || [],
       eyebrow: 'PEPPA PIG · SEASON 1 ENGLISH STUDY',
       title: '小猪佩奇 第一季 52 集英文学习整理',
-      subtitle: '按每集聚合英文台词、音标、中文、语法句型与固定搭配',
       catalog: '第一季目录',
       footer: '小猪佩奇第一季：台词依据 52 集中英对照资料整理；音标采用 IPA 近似标注。扩展例句为学习练习，不是原剧台词。',
       ranges: [['all', '全部', ''], ['1-26', '第 1–26 集', '26'], ['27-52', '第 27–52 集', '26']],
@@ -100,21 +99,9 @@
     document.body.dataset.series = s.theme;
     $('#seriesEyebrow').textContent = s.eyebrow;
     $('#siteTitle').textContent = s.title;
-    $('#siteSubtitle').textContent = s.subtitle;
     $('#catalogLabel').textContent = s.catalog;
     $('#countBadge').textContent = `${episodes().length} 集`;
     $('#siteFooter').textContent = s.footer;
-    const planEntry = $('#planEntry');
-    if (s.plan) {
-      planEntry.hidden = false;
-      planEntry.innerHTML = `
-        <button class="plan-entry-button ${state.view === 'plan' ? 'active' : ''}" data-plan-entry="true"><span>学习总览与计划</span></button>
-      `;
-      planEntry.querySelector('[data-plan-entry]').addEventListener('click', () => showOverview());
-    } else {
-      planEntry.hidden = true;
-      planEntry.innerHTML = '';
-    }
     $('#rangeFilters').innerHTML = s.ranges.map(([value, label, count]) => `<button class="filter ${(state.view === 'episode' && value === state.range) ? 'active' : ''}" data-range="${value}">${label} <span>${count || episodes().length}</span></button>`).join('');
     $('#rangeFilters').querySelectorAll('[data-range]').forEach(btn => btn.addEventListener('click', () => {
       state.view = 'episode'; state.range = btn.dataset.range; renderList(); renderSeriesShell();
