@@ -57,8 +57,10 @@
 
   function syncStickyMetrics(root=document) {
     const siteHeader = document.querySelector('.site-header');
-    if (siteHeader) document.documentElement.style.setProperty('--site-header-height', `${siteHeader.getBoundingClientRect().height}px`);
-    root.querySelectorAll('.plan-week').forEach(week => {
+    const useCompactMobilePlan = state.view === 'plan' && window.matchMedia('(max-width: 700px)').matches;
+    if (siteHeader) document.documentElement.style.setProperty('--site-header-height', useCompactMobilePlan ? '0px' : `${siteHeader.getBoundingClientRect().height}px`);
+    const planWeeks = root.matches?.('.plan-week') ? [root] : root.querySelectorAll('.plan-week');
+    planWeeks.forEach(week => {
       const header = week.querySelector('.plan-header');
       if (header) week.style.setProperty('--plan-header-height', `${header.getBoundingClientRect().height}px`);
     });
@@ -322,7 +324,7 @@
           : (dayIndex === 1 ? '复习周一晨读内容' : (dayIndex === 3 ? '复习周一、周三晨读内容' : '完整复习本周台词（仅英文）'));
         const isPureReview = [1, 3].includes(dayIndex);
         return `
-          <article class="plan-day ${dayIndex === 0 ? 'active' : ''}">
+          <article class="plan-day ${dayIndex === 0 ? 'active' : ''}" role="tabpanel">
             <div class="day-block">
               <div class="day-block-heading"><div class="day-block-title">晨读</div><div class="plan-day-meta">${esc(morningTask)}</div></div>
               ${isPureReview ? '<div class="plan-day-meta review-note">同上，不重复罗列台词</div>' : (dayIndex === 5 || dayIndex === 6 ? weekendLineList(morningItems) : lineTable(morningItems, true))}
@@ -338,15 +340,15 @@
           </article>
         `;
       }).join('');
-      const dayTabs = dayNames.map((name, dayIndex) => `<button class="plan-day-tab ${dayIndex === 0 ? 'active' : ''}" data-day-tab="${dayIndex}">周${esc(name)}</button>`).join('');
+      const dayTabs = dayNames.map((name, dayIndex) => `<button class="plan-day-tab ${dayIndex === 0 ? 'active' : ''}" data-day-tab="${dayIndex}" role="tab" aria-selected="${dayIndex === 0 ? 'true' : 'false'}">周${esc(name)}</button>`).join('');
       return `
         <section class="plan-week" data-week="${e.episode}">
-          <button class="plan-header" data-week-toggle="${e.episode}" aria-expanded="false">
+          <div class="plan-header" data-week-toggle="${e.episode}" role="button" tabindex="0" aria-expanded="false">
             <span class="plan-week-no">W${String(e.episode).padStart(2, '0')}</span>
             <span class="plan-title"><strong>第 ${e.episode} 周 · ${esc(e.titleZh)}</strong><span>${esc(e.titleEn || '')} · ${lines.length} 句 · ${grammar.length} 个句型 · ${collocations.length} 个搭配</span></span>
             <a class="week-download" href="assets/weekly/第${String(e.episode).padStart(2,'0')}周_${esc(e.titleZh)}.docx" download="小猪佩奇第一季_第${String(e.episode).padStart(2,'0')}周_${esc(e.titleZh)}.docx" aria-label="下载第${e.episode}周 Word">Word</a>
             <span class="plan-arrow">›</span>
-          </button>
+          </div>
           <div class="plan-body">
             <div class="plan-day-tabs" role="tablist">${dayTabs}</div>
             <div class="plan-days">${dayCards}</div>
@@ -389,16 +391,27 @@
       button.addEventListener('click', () => {
         const week = button.closest('.plan-week');
         const dayIndex = button.dataset.dayTab;
-        week.querySelectorAll('[data-day-tab]').forEach(item => item.classList.toggle('active', item === button));
+        week.querySelectorAll('[data-day-tab]').forEach(item => {
+          const isActive = item === button;
+          item.classList.toggle('active', isActive);
+          item.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        });
         week.querySelectorAll('.plan-day').forEach((day, index) => day.classList.toggle('active', String(index) === dayIndex));
       });
     });
     root.querySelectorAll('[data-week-toggle]').forEach(button => {
-      button.addEventListener('click', () => {
+      const toggleWeek = (event) => {
         if (event.target.closest('.week-download')) return;
         const week = button.closest('.plan-week');
         const isOpen = week.classList.toggle('open');
         button.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        window.requestAnimationFrame(() => syncStickyMetrics(week));
+      };
+      button.addEventListener('click', toggleWeek);
+      button.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        toggleWeek(event);
       });
     });
   }
