@@ -263,8 +263,8 @@
         <section class="plan-week" data-week="${e.episode}">
           <div class="plan-header" data-week-toggle="${e.episode}" role="button" tabindex="0" aria-expanded="false">
             <span class="plan-week-no">W${String(e.episode).padStart(2, '0')}</span>
-            <span class="plan-title"><strong>第 ${e.episode} 周 · ${esc(e.titleZh)}</strong><span>${esc(e.titleEn || '')} · ${lines.length} 句 · ${grammar.length} 个句型 · ${collocations.length} 个搭配</span></span>
-            <button class="week-play" type="button" data-week-play="${e.episode}" aria-label="播放第 ${e.episode} 周 ${esc(e.titleZh)} 音频">▶</button>
+            <span class="plan-title"><strong>${esc((e.titleEn || '').replace(/^Peppa Pig S1E\d+:\s*/i, '') || e.titleZh)}</strong><span>第 ${e.episode} 周 · ${lines.length} 句 · ${grammar.length} 个句型 · ${collocations.length} 个搭配</span></span>
+            <button class="week-play" type="button" data-week-play="${e.episode}" aria-label="播放 ${esc((e.titleEn || '').replace(/^Peppa Pig S1E\d+:\s*/i, '') || e.titleZh)}">▶</button>
             <a class="week-download" href="assets/weekly/第${String(e.episode).padStart(2,'0')}周_${esc(e.titleZh)}.docx" download="小猪佩奇第一季_第${String(e.episode).padStart(2,'0')}周_${esc(e.titleZh)}.docx" aria-label="下载第${e.episode}周 Word">Word</a>
             <span class="plan-arrow">›</span>
           </div>
@@ -386,8 +386,8 @@
         const source = `assets/audio/peppa-s1/peppa-1-${String(episode).padStart(3, '0')}.m4a`;
         if (audio.src !== new URL(source, window.location.href).href) {
           audio.src = source;
-          title.textContent = data.titleEn || `第 ${episode} 周`;
-          subtitle.textContent = `第 ${episode} 周 · ${data.titleZh}`;
+          title.textContent = 'Peppa Pig';
+          subtitle.textContent = (data.titleEn || `第 ${episode} 周`).replace(/^Peppa Pig S1E\d+:\s*/i, '');
         }
         setDockExpanded(true);
         if (audio.paused) audio.play().catch(() => {});
