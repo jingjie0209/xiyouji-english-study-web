@@ -4,7 +4,7 @@
       id: 'peppa',
       episodes: window.PEPPA_EPISODES || [],
       eyebrow: 'PEPPA PIG · SEASON 1 ENGLISH STUDY',
-      title: '小猪佩奇 第一季 52 集英文学习整理',
+      title: '小猪佩奇\n第一季 52 集英文学习整理',
       catalog: '第一季目录',
       footer: '小猪佩奇第一季：台词依据 52 集中英对照资料整理；音标采用 IPA 近似标注。扩展例句为学习练习，不是原剧台词。',
       ranges: [['all', '全部', ''], ['1-26', '第 1–26 集', '26'], ['27-52', '第 27–52 集', '26']],

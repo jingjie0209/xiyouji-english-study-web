@@ -311,7 +311,7 @@ body[data-series="peppa"] .colloc-table th { background: #d47745; }
     gap: 0;
   }
   body.plan-view .eyebrow { margin-bottom: 8px; font-size: 9px; letter-spacing: .17em; }
-  body.plan-view h1 { font-size: clamp(25px, 7.2vw, 30px); line-height: 1.12; }
+  body.plan-view h1 { font-size: clamp(25px, 7.2vw, 30px); line-height: 1.18; white-space: pre-line; }
   body.plan-view .subtitle { margin-top: 10px; font-size: 13px; line-height: 1.45; }
   body.plan-view .series-switch {
     display: grid;
