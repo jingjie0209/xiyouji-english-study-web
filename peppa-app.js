@@ -265,7 +265,6 @@
             <span class="plan-week-no">W${String(e.episode).padStart(2, '0')}</span>
             <span class="plan-title"><strong>${esc((e.titleEn || '').replace(/^Peppa Pig S1E\d+:\s*/i, '') || e.titleZh)}</strong><span>第 ${e.episode} 周 · ${lines.length} 句 · ${grammar.length} 个句型 · ${collocations.length} 个搭配</span></span>
             <button class="week-play" type="button" data-week-play="${e.episode}" aria-label="播放 ${esc((e.titleEn || '').replace(/^Peppa Pig S1E\d+:\s*/i, '') || e.titleZh)}">▶</button>
-            <a class="week-download" href="assets/weekly/第${String(e.episode).padStart(2,'0')}周_${esc(e.titleZh)}.docx" download="小猪佩奇第一季_第${String(e.episode).padStart(2,'0')}周_${esc(e.titleZh)}.docx" aria-label="下载第${e.episode}周 Word">Word</a>
             <span class="plan-arrow">›</span>
           </div>
           <div class="plan-body">
@@ -396,7 +395,6 @@
     });
     root.querySelectorAll('[data-week-toggle]').forEach(button => {
       const toggleWeek = (event) => {
-        if (event.target.closest('.week-download')) return;
         const week = button.closest('.plan-week');
         const isOpen = week.classList.toggle('open');
         button.setAttribute('aria-expanded', isOpen ? 'true' : 'false');

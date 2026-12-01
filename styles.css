@@ -190,7 +190,7 @@ body[data-series="peppa"] .colloc-table th { background: #d47745; }
 .overview-stat strong { display: block; font-size: 20px; color: var(--blue); }
 .overview-stat span { color: var(--muted); font-size: 12px; }
 .plan-week { background: white; border: 1px solid var(--line); border-radius: 14px; margin-bottom: 13px; overflow: clip; }
-.plan-header { width: 100%; text-align: left; display: grid; grid-template-columns: 86px minmax(0,1fr) 46px 62px 20px; gap: 10px; align-items: center; padding: 16px 20px; border: 0; background: transparent; color: var(--ink); }
+.plan-header { width: 100%; text-align: left; display: grid; grid-template-columns: 86px minmax(0,1fr) 46px 20px; gap: 10px; align-items: center; padding: 16px 20px; border: 0; background: transparent; color: var(--ink); }
 .plan-header:hover { background: #fbfbfd; }
 .plan-week.open > .plan-header { position: sticky; top: var(--site-header-height); z-index: 90; background: #fff; border-bottom: 1px solid var(--line); }
 .plan-week-no { font-weight: 900; font-size: 18px; color: var(--blue); }
@@ -204,8 +204,6 @@ body[data-series="peppa"] .colloc-table th { background: #d47745; }
 @media (max-width: 700px) {
   .week-play { width: 34px; height: 34px; font-size: 11px; }
 }
-.week-download { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 8px; min-width: 62px; padding: 6px 10px; background: white; color: var(--blue); font-size: 12px; font-weight: 800; text-decoration: none; transition: .2s ease; }
-.week-download:hover { background: var(--blue); border-color: var(--blue); color: #fff; }
 .plan-arrow { color: var(--muted); transition: .2s; }
 .plan-week.open .plan-arrow { transform: rotate(90deg); }
 .plan-body { display: none; border-top: 1px solid var(--line); background: #fcfdff; padding: 18px 20px 20px; }
@@ -349,7 +347,7 @@ body[data-series="peppa"] .colloc-table th { background: #d47745; }
     scroll-margin-top: 12px;
   }
   body.plan-view .plan-header {
-    grid-template-columns: 40px minmax(0, 1fr) 38px 48px 14px;
+    grid-template-columns: 40px minmax(0, 1fr) 38px 14px;
     gap: 6px;
     min-height: 92px;
     padding: 13px 11px;
@@ -358,13 +356,8 @@ body[data-series="peppa"] .colloc-table th { background: #d47745; }
   body.plan-view .plan-week.open > .plan-header { top: 0; }
   body.plan-view .plan-week-no { font-size: 17px; }
   body.plan-view .plan-title strong { font-size: 15px; line-height: 1.35; }
-  body.plan-view .plan-title span { margin-top: 3px; font-size: 11px; line-height: 1.35; overflow-wrap: anywhere; }
-  body.plan-view .week-download {
-    min-width: 48px;
-    min-height: 40px;
-    padding: 6px 4px;
-    font-size: 11px;
-  }
+  body.plan-view .plan-title { padding-left: 7px; }
+  body.plan-view .plan-title span { margin-top: 6px; font-size: 11px; line-height: 1.35; overflow-wrap: anywhere; }
   body.plan-view .week-play {
     width: 38px;
     height: 38px;
@@ -482,9 +475,8 @@ body[data-series="peppa"] .colloc-table th { background: #d47745; }
 
 @media (max-width: 360px) {
   body.plan-view .series-chip { font-size: 10px; }
-  body.plan-view .plan-header { grid-template-columns: 34px minmax(0, 1fr) 34px 46px 12px; gap: 5px; padding-inline: 9px; }
-  body.plan-view .week-download { min-width: 50px; }
-}
+  body.plan-view .plan-header { grid-template-columns: 34px minmax(0, 1fr) 34px 12px; gap: 5px; padding-inline: 9px; }
+  }
 
 /* Floating Peppa audio player */
 .floating-player {
