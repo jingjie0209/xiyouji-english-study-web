@@ -270,13 +270,6 @@
           </div>
           <div class="plan-body">
             <div class="plan-day-tabs" role="tablist">${dayTabs}</div>
-            <div class="week-audio">
-              <div class="week-audio-head">
-                <span>本集动画音频</span>
-                <span class="week-audio-note">约 5 分钟 · 英文原声</span>
-              </div>
-              <audio controls preload="none" data-week-audio src="assets/audio/peppa-s1/peppa-1-${String(e.episode).padStart(3, '0')}.m4a" aria-label="播放第 ${e.episode} 周 ${esc(e.titleZh)} 音频"></audio>
-            </div>
             <div class="plan-days">${dayCards}</div>
           </div>
         </section>
@@ -284,6 +277,23 @@
     }).join('');
     return `
       <div id="weeklyPlanList">${listHtml}</div>
+      <button class="floating-player" type="button" data-floating-player aria-label="展开播放器" aria-expanded="false">
+        <span class="floating-player-disc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5Z"/></svg></span>
+      </button>
+      <footer class="player-dock" data-player-dock aria-label="播放器">
+        <div class="dock-now">
+          <span class="mini-cover" data-category="peppa">♪</span>
+          <div class="dock-copy"><strong data-player-title>未播放</strong><span data-player-subtitle>小猪佩奇 · 第一季</span></div>
+        </div>
+        <div class="dock-transport">
+          <button class="dock-play-button" type="button" data-player-play aria-label="播放"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="play-icon" d="M8 5.5v13l11-6.5-11-6.5Z"/><path class="pause-icon" d="M8.5 5.5v13h3v-13h-3Zm4 0v13h3v-13h-3Z"/></svg></button>
+          <span class="dock-time" data-player-current>0:00</span>
+          <input class="progress-slider" type="range" min="0" max="1000" value="0" step="1" data-player-progress aria-label="播放进度">
+          <span class="dock-time" data-player-duration>0:00</span>
+        </div>
+        <button class="dock-close" type="button" data-player-close aria-label="收起播放器">×</button>
+        <audio preload="none" playsinline data-player-audio></audio>
+      </footer>
       <div class="overview-footer">
         <p class="overview-desc">每周学习一集。台词按周一、三、五均分推进；周二、四复习前面内容；周六、日完整复习且只看英文。句型和固定搭配均取自本周对应剧集，句型按顺序均分到周一至周五，周六、日完整复习；固定搭配按本集词条依次安排。<button class="stats-help" data-stats-help aria-expanded="false" aria-label="查看统计">?</button></p>
       </div>
@@ -325,37 +335,63 @@
         week.querySelectorAll('.plan-day').forEach((day, index) => day.classList.toggle('active', String(index) === dayIndex));
       });
     });
-    root.querySelectorAll('[data-week-audio]').forEach(audio => {
-      audio.addEventListener('play', () => {
-        root.querySelectorAll('[data-week-audio]').forEach(item => {
-          if (item !== audio) item.pause();
-        });
-      });
-    });
+    let audio = document.querySelector('[data-player-audio]');
+    let floatingButton = document.querySelector('[data-floating-player]');
+    let dock = document.querySelector('[data-player-dock]');
+    let title = document.querySelector('[data-player-title]');
+    let subtitle = document.querySelector('[data-player-subtitle]');
+    let playButton = document.querySelector('[data-player-play]');
+    let progress = document.querySelector('[data-player-progress]');
+    let currentTime = document.querySelector('[data-player-current]');
+    let durationText = document.querySelector('[data-player-duration]');
+
+    const formatTime = value => {
+      if (!Number.isFinite(value) || value < 0) return '0:00';
+      const minutes = Math.floor(value / 60);
+      const seconds = Math.floor(value % 60);
+      return `${minutes}:${String(seconds).padStart(2, '0')}`;
+    };
+    const setDockExpanded = expanded => {
+      dock.classList.toggle('is-expanded', expanded);
+      floatingButton.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      floatingButton.setAttribute('aria-label', expanded ? '收起播放器' : '展开播放器');
+    };
+    const updatePlayerUI = () => {
+      const playing = !audio.paused && !audio.ended;
+      playButton.classList.toggle('is-playing', playing);
+      playButton.setAttribute('aria-label', playing ? '暂停' : '播放');
+      floatingButton.classList.toggle('is-playing', playing);
+      if (!Number.isFinite(audio.duration)) return;
+      progress.value = String(Math.round((audio.currentTime / audio.duration) * 1000));
+      currentTime.textContent = formatTime(audio.currentTime);
+      durationText.textContent = formatTime(audio.duration);
+    };
+
+    floatingButton.addEventListener('click', () => setDockExpanded(!dock.classList.contains('is-expanded')));
+    playButton.addEventListener('click', () => { if (!audio.src) return; audio.paused ? audio.play().catch(() => {}) : audio.pause(); });
+    document.querySelector('[data-player-close]').addEventListener('click', () => setDockExpanded(false));
+    progress.addEventListener('input', () => { if (!Number.isFinite(audio.duration)) return; audio.currentTime = (Number(progress.value) / 1000) * audio.duration; });
+    audio.addEventListener('timeupdate', updatePlayerUI);
+    audio.addEventListener('durationchange', updatePlayerUI);
+    audio.addEventListener('play', updatePlayerUI);
+    audio.addEventListener('pause', updatePlayerUI);
+    audio.addEventListener('ended', () => { updatePlayerUI(); playButton.classList.remove('is-playing'); floatingButton.classList.remove('is-playing'); });
+
     root.querySelectorAll('[data-week-play]').forEach(button => {
       button.addEventListener('click', event => {
         event.stopPropagation();
-        const week = button.closest('.plan-week');
-        const audio = week?.querySelector('[data-week-audio]');
-        if (!audio) return;
-        if (!week.classList.contains('open')) {
-          week.classList.add('open');
-          button.closest('[data-week-toggle]')?.setAttribute('aria-expanded', 'true');
-          window.requestAnimationFrame(() => syncStickyMetrics(week));
+        const episode = Number(button.dataset.weekPlay);
+        const data = episodes().find(item => item.episode === episode);
+        if (!data) return;
+        const source = `assets/audio/peppa-s1/peppa-1-${String(episode).padStart(3, '0')}.m4a`;
+        if (audio.src !== new URL(source, window.location.href).href) {
+          audio.src = source;
+          title.textContent = data.titleEn || `第 ${episode} 周`;
+          subtitle.textContent = `第 ${episode} 周 · ${data.titleZh}`;
         }
-        audio.play().catch(() => {});
-      });
-    });
-    root.querySelectorAll('[data-week-audio]').forEach(audio => {
-      audio.addEventListener('play', () => {
-        root.querySelectorAll('[data-week-play]').forEach(button => button.classList.toggle('playing', button.dataset.weekPlay === String(audio.closest('.plan-week')?.dataset.week)));
-      });
-      audio.addEventListener('pause', () => {
-        if (audio.paused) {
-          root.querySelectorAll('[data-week-play]').forEach(button => {
-            if (button.closest('.plan-week') === audio.closest('.plan-week')) button.classList.remove('playing');
-          });
-        }
+        setDockExpanded(true);
+        if (audio.paused) audio.play().catch(() => {});
+        else audio.pause();
       });
     });
     root.querySelectorAll('[data-week-toggle]').forEach(button => {

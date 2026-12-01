@@ -198,11 +198,11 @@ body[data-series="peppa"] .colloc-table th { background: #d47745; }
 .plan-title strong { display: block; font-size: 16px; }
 .plan-title span { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
 .plan-meta { text-align: right; color: var(--muted); font-size: 12px; line-height: 1.7; }
-.week-play { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 32px; border: 1px solid #f2c7d2; border-radius: 8px; background: #fff; color: var(--pink); font-size: 13px; font-weight: 900; transition: .2s ease; }
+.week-play { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border: 1px solid #f2c7d2; border-radius: 50%; background: #fff; color: var(--pink); font-size: 12px; font-weight: 900; transition: .2s ease; }
 .week-play:hover { background: var(--pink); border-color: var(--pink); color: #fff; }
 .week-play.playing { background: var(--pink); border-color: var(--pink); color: #fff; }
 @media (max-width: 700px) {
-  .week-play { width: 34px; height: 36px; border-radius: 8px; font-size: 12px; }
+  .week-play { width: 34px; height: 34px; font-size: 11px; }
 }
 .week-download { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 8px; min-width: 62px; padding: 6px 10px; background: white; color: var(--blue); font-size: 12px; font-weight: 800; text-decoration: none; transition: .2s ease; }
 .week-download:hover { background: var(--blue); border-color: var(--blue); color: #fff; }
@@ -486,13 +486,89 @@ body[data-series="peppa"] .colloc-table th { background: #d47745; }
   body.plan-view .week-download { min-width: 50px; }
 }
 
-/* Episode audio in the weekly plan */
-.week-audio { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
-.week-audio-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-weight: 800; color: var(--blue); }
-.week-audio-note { font-weight: 600; color: var(--muted); font-size: 11px; }
-.week-audio audio { display: block; width: 100%; height: 40px; }
+/* Floating Peppa audio player */
+.floating-player {
+  position: fixed;
+  z-index: 120;
+  right: calc(18px + env(safe-area-inset-right));
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  display: grid;
+  width: 58px;
+  height: 58px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  filter: drop-shadow(0 9px 16px rgba(23, 43, 69, .22));
+  transition: transform .18s ease;
+}
+.floating-player:hover { transform: translateY(-2px) scale(1.03); }
+.floating-player:active { transform: scale(.95); }
+.floating-player-disc {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  overflow: hidden;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle at center, transparent 0 4px, rgba(255,255,255,.045) 5px 6px),
+    radial-gradient(circle, #17314f 0 8%, transparent 9%),
+    radial-gradient(circle at 35% 28%, #ffc0d4, #df7fa1 68%, #c46387);
+  box-shadow: 0 7px 20px rgba(201,117,146,.3);
+  color: #fff;
+}
+.floating-player-disc svg { width: 23px; height: 23px; fill: currentColor; }
+.floating-player.is-playing .floating-player-disc { animation: mini-disc-spin 8s linear infinite; }
+.player-dock {
+  position: fixed;
+  z-index: 119;
+  right: calc(18px + env(safe-area-inset-right));
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  left: calc(18px + env(safe-area-inset-left));
+  display: grid;
+  width: calc(100% - 36px);
+  min-height: 84px;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 18px;
+  border: 1px solid rgba(255,255,255,.85);
+  border-radius: 26px;
+  background: rgba(255,253,248,.96);
+  box-shadow: 0 20px 55px rgba(23,43,69,.19);
+  backdrop-filter: blur(20px) saturate(1.15);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(18px) scale(.98);
+  transition: opacity .2s ease, transform .24s ease, visibility .2s ease;
+}
+.player-dock.is-expanded { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0) scale(1); }
+.dock-now { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.mini-cover { display: grid; width: 46px; height: 46px; flex: 0 0 auto; place-items: center; border-radius: 14px; background: #df7fa1; color: white; font-size: 20px; }
+.dock-copy { min-width: 0; }
+.dock-copy strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--ink); }
+.dock-copy span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 11px; }
+.dock-transport { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.dock-play-button { display: grid; width: 46px; height: 46px; place-items: center; border: 0; border-radius: 50%; background: var(--pink); color: white; }
+.dock-play-button svg { width: 23px; height: 23px; fill: currentColor; }
+.dock-play-button .pause-icon { display: none; }
+.dock-play-button.is-playing .play-icon { display: none; }
+.dock-play-button.is-playing .pause-icon { display: block; }
+.dock-time { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.progress-slider { width: clamp(70px, 20vw, 220px); accent-color: var(--pink); }
+.dock-close { display: grid; width: 34px; height: 34px; place-items: center; border: 0; border-radius: 50%; background: #f2f5f9; color: var(--muted); font-size: 18px; line-height: 1; }
+@keyframes mini-disc-spin { to { transform: rotate(360deg); } }
 @media (max-width: 700px) {
-  body.plan-view .week-audio { border-radius: 9px; padding: 10px; }
-  body.plan-view .week-audio-head { align-items: flex-start; flex-direction: column; gap: 3px; }
-  body.plan-view .week-audio audio { height: 44px; border-radius: 8px; }
+  .floating-player { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); width: 54px; height: 54px; }
+  .floating-player-disc { width: 52px; height: 52px; }
+  .floating-player-disc svg { width: 21px; height: 21px; }
+  .player-dock { right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); left: 10px; width: calc(100% - 20px); min-height: 128px; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "now close" "transport transport"; gap: 8px 10px; padding: 11px 13px; border-radius: 22px; }
+  .dock-now { grid-area: now; }
+  .dock-transport { grid-area: transport; justify-content: space-between; }
+  .progress-slider { flex: 1 1 auto; width: auto; min-width: 0; }
+  .dock-close { grid-area: close; }
 }
