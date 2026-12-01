@@ -22,7 +22,6 @@
   const $ = (s) => document.querySelector(s);
   const list = $('#episodeList');
   const search = $('#searchInput');
-  let installPromptEvent = null;
   const esc = (value = '') => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const currentSeries = () => seriesMap[state.seriesId];
   const episodes = () => currentSeries().episodes;
@@ -96,10 +95,6 @@
     openPeppaView(state.view === 'plan' ? 'episode' : 'plan');
   }
 
-  function showSummary() {
-    openPeppaView(state.view === 'summary' ? 'episode' : 'summary');
-  }
-
   function renderSeriesShell() {
     const s = currentSeries();
     document.body.dataset.series = s.theme;
@@ -112,42 +107,10 @@
     const planEntry = $('#planEntry');
     if (s.plan) {
       planEntry.hidden = false;
-      const options = episodes().map(e => `<option value="${e.episode}" ${(state.view === 'plan' && state.planEpisode === e.episode) ? 'selected' : ''}>学习计划 - 第 ${e.episode} 周</option>`).join('');
       planEntry.innerHTML = `
         <button class="plan-entry-button ${state.view === 'plan' ? 'active' : ''}" data-plan-entry="true"><span>学习总览与计划</span></button>
-        <button class="plan-entry-button ${state.view === 'summary' ? 'active' : ''}" data-summary-entry="true"><span>去重句型与搭配</span></button>
-        <select class="plan-episode-select" id="planEpisodeSelect" aria-label="选择集数查看详细内容">
-          <option value="">选择集数查看详细内容</option>
-          ${options}
-        </select>
-        <button class="plan-entry-button install-app-button" type="button" data-install-app hidden>
-          <span>添加到手机桌面</span>
-        </button>
       `;
       planEntry.querySelector('[data-plan-entry]').addEventListener('click', () => showOverview());
-      planEntry.querySelector('[data-summary-entry]').addEventListener('click', () => showSummary());
-      const installButton = planEntry.querySelector('[data-install-app]');
-      installButton.addEventListener('click', () => {
-        if (!installPromptEvent) return;
-        installPromptEvent.prompt();
-      });
-      window.addEventListener('beforeinstallprompt', event => {
-        event.preventDefault();
-        installPromptEvent = event;
-        installButton.hidden = false;
-      });
-      window.addEventListener('appinstalled', () => {
-        installButton.hidden = true;
-        installPromptEvent = null;
-      });
-      planEntry.querySelector('#planEpisodeSelect').addEventListener('change', event => {
-        const value = event.target.value;
-        if (!value) return;
-        state.view = 'episode';
-        state.episode = Number(value);
-        location.hash = 'peppa';
-        setTimeout(() => { render(); window.scrollTo({top: 0, behavior: 'smooth'}); }, 50);
-      });
     } else {
       planEntry.hidden = true;
       planEntry.innerHTML = '';
@@ -314,6 +277,7 @@
           <div class="plan-header" data-week-toggle="${e.episode}" role="button" tabindex="0" aria-expanded="false">
             <span class="plan-week-no">W${String(e.episode).padStart(2, '0')}</span>
             <span class="plan-title"><strong>第 ${e.episode} 周 · ${esc(e.titleZh)}</strong><span>${esc(e.titleEn || '')} · ${lines.length} 句 · ${grammar.length} 个句型 · ${collocations.length} 个搭配</span></span>
+            <button class="week-play" type="button" data-week-play="${e.episode}" aria-label="播放第 ${e.episode} 周 ${esc(e.titleZh)} 音频">▶</button>
             <a class="week-download" href="assets/weekly/第${String(e.episode).padStart(2,'0')}周_${esc(e.titleZh)}.docx" download="小猪佩奇第一季_第${String(e.episode).padStart(2,'0')}周_${esc(e.titleZh)}.docx" aria-label="下载第${e.episode}周 Word">Word</a>
             <span class="plan-arrow">›</span>
           </div>
@@ -379,6 +343,32 @@
         root.querySelectorAll('[data-week-audio]').forEach(item => {
           if (item !== audio) item.pause();
         });
+      });
+    });
+    root.querySelectorAll('[data-week-play]').forEach(button => {
+      button.addEventListener('click', event => {
+        event.stopPropagation();
+        const week = button.closest('.plan-week');
+        const audio = week?.querySelector('[data-week-audio]');
+        if (!audio) return;
+        if (!week.classList.contains('open')) {
+          week.classList.add('open');
+          button.closest('[data-week-toggle]')?.setAttribute('aria-expanded', 'true');
+          window.requestAnimationFrame(() => syncStickyMetrics(week));
+        }
+        audio.play().catch(() => {});
+      });
+    });
+    root.querySelectorAll('[data-week-audio]').forEach(audio => {
+      audio.addEventListener('play', () => {
+        root.querySelectorAll('[data-week-play]').forEach(button => button.classList.toggle('playing', button.dataset.weekPlay === String(audio.closest('.plan-week')?.dataset.week)));
+      });
+      audio.addEventListener('pause', () => {
+        if (audio.paused) {
+          root.querySelectorAll('[data-week-play]').forEach(button => {
+            if (button.closest('.plan-week') === audio.closest('.plan-week')) button.classList.remove('playing');
+          });
+        }
       });
     });
     root.querySelectorAll('[data-week-toggle]').forEach(button => {
